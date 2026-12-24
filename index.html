@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Christmas Knowledge Hub — Festive Countdown & Quiz Trainer</title>
+  <!-- Load Google Fonts: Archivo (Display) & Instrument Sans (Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            christmas: {
+              red: '#c8102e',
+              redDark: '#a00c24',
+              green: '#0f7d47',
+              greenDark: '#0a5c34',
+              snow: '#fbf5f5',
+              gold: '#e0b400',
+              goldLight: '#f8e694'
+            }
+          },
+          fontFamily: {
+            display: ['Archivo', 'sans-serif'],
+            sans: ['Instrument Sans', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom Base & Animations */
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #fbf5f5;
+      color: #1c1917;
+      font-family: 'Instrument Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Full-screen HiDPI Snowfall Canvas */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #snow-canvas {
+        display: none;
+      }
+    }
+
+    /* New Year's Day Fireworks Canvas */
+    #fireworks-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 45;
+      display: none;
+    }
+    #fireworks-canvas.active {
+      display: block;
+    }
+
+    /* Continuous Santa Sleigh Track Animation */
+    .santa-track {
+      position: relative;
+      width: 100%;
+      height: 44px;
+      overflow: hidden;
+      background: linear-gradient(90deg, rgba(15,125,71,0.12) 0%, rgba(200,16,46,0.12) 50%, rgba(15,125,71,0.12) 100%);
+      border-top: 1px solid rgba(255,255,255,0.2);
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .santa-sleigh {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      white-space: nowrap;
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      animation: sleighRide 18s linear infinite;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25));
+    }
+
+    @keyframes sleighRide {
+      0% {
+        left: -220px;
+      }
+      100% {
+        left: calc(100% + 40px);
+      }
+    }
+
+    /* Subtle hover bob for Santa */
+    .santa-bob {
+      display: inline-block;
+      animation: bobbing 2.2s ease-in-out infinite;
+    }
+    @keyframes bobbing {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    /* Custom Scrollbar for Nav Tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Card Transitions */
+    .topic-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .topic-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px -8px rgba(160, 12, 36, 0.14);
+    }
+
+    /* Answer Option Feedback */
+    .option-btn {
+      transition: all 0.15s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: #c8102e;
+      background-color: #fff5f5;
+    }
+    .option-correct {
+      background-color: #e8f7ef !important;
+      border-color: #0f7d47 !important;
+      color: #0a5c34 !important;
+    }
+    .option-wrong {
+      background-color: #fdecef !important;
+      border-color: #c8102e !important;
+      color: #a00c24 !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col relative selection:bg-christmas-goldLight selection:text-stone-900">
+
+  <!-- Perpetual HiDPI Snowfall Canvas -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- New Year's Day Fireworks Canvas -->
+  <canvas id="fireworks-canvas" aria-hidden="true"></canvas>
+
+  <!-- Sticky Top Scoreboard Strip & Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200 shadow-sm">
+    <!-- Thin Segmented Festive Scoreboard Bar (7 Sections) -->
+    <div id="top-scoreboard-strip" class="w-full h-2 flex bg-stone-200" title="Overall Mastery Across 7 Sections">
+      <div id="strip-food" class="h-full bg-christmas-red transition-all duration-500" style="width: 14.2857%; opacity: 0.2;"></div>
+      <div id="strip-movies" class="h-full bg-christmas-green transition-all duration-500" style="width: 14.2857%; opacity: 0.2;"></div>
+      <div id="strip-traditions" class="h-full bg-christmas-gold transition-all duration-500" style="width: 14.2857%; opacity: 0.2;"></div>
+      <div id="strip-trivia" class="h-full bg-christmas-redDark transition-all duration-500" style="width: 14.2857%; opacity: 0.2;"></div>
+      <div id="strip-origin" class="h-full bg-christmas-greenDark transition-all duration-500" style="width: 14.2857%; opacity: 0.2;"></div>
+      <div id="strip-santa" class="h-full bg-christmas-gold transition-all duration-500" style="width: 14.2857%; opacity: 0.2;"></div>
+      <div id="strip-events" class="h-full bg-christmas-redDark transition-all duration-500" style="width: 14.2857%; opacity: 0.2;"></div>
+    </div>
+
+    <!-- Main Nav Row -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand -->
+        <button id="brand-home-btn" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-christmas-red to-christmas-redDark text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+            <span class="text-xl" role="img" aria-label="Christmas tree">🎄</span>
+          </div>
+          <div>
+            <div class="font-display font-extrabold text-lg sm:text-xl leading-tight tracking-tight text-stone-900">
+              Christmas <span class="text-christmas-red">Hub</span>
+            </div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-christmas-green">
+              Knowledge Trainer
+            </div>
+          </div>
+        </button>
+
+        <!-- Right Quick Controls -->
+        <div class="flex items-center gap-2 sm:gap-2.5">
+          <!-- Snow Toggle Button -->
+          <button id="btn-snow" type="button" onclick="window.toggleSnow()" aria-pressed="true" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100 transition flex items-center gap-1.5 shadow-sm" title="Toggle Snowfall">
+            <span>❄️</span>
+            <span id="snow-label">Snow: On</span>
+          </button>
+          <!-- Fireworks Toggle Button -->
+          <button id="toggle-fireworks-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-christmas-gold/60 bg-amber-50 text-amber-900 hover:bg-amber-100 transition flex items-center gap-1.5 shadow-sm" title="Preview New Year Fireworks">
+            <span>🎆</span>
+            <span class="hidden sm:inline">Preview Fireworks</span>
+            <span class="sm:hidden">Fireworks</span>
+          </button>
+          <!-- Score Pill -->
+          <div class="hidden md:flex items-center gap-2 bg-stone-100 px-3 py-1.5 rounded-lg border border-stone-200">
+            <span class="text-xs font-semibold text-stone-600">Score:</span>
+            <span id="header-score-pill" class="text-xs font-extrabold text-christmas-green">0 / 50</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky Tabbed Navigation -->
+      <nav id="main-nav-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-2 pt-0.5 -mx-1 px-1" aria-label="Quiz sections">
+        <!-- Populated dynamically by JS -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 relative z-20 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ==================== HOME / DASHBOARD VIEW ==================== -->
+    <section id="view-home" class="space-y-8">
+      <!-- Hero Countdown & Santa Track Banner -->
+      <div class="rounded-2xl overflow-hidden shadow-lg bg-gradient-to-br from-christmas-redDark via-christmas-red to-christmas-greenDark text-white border border-red-900/20">
+        <div class="p-6 sm:p-8">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div class="space-y-2 max-w-xl">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-bold uppercase tracking-wider text-christmas-goldLight border border-white/20">
+                <span>✨ Festive Edition</span>
+                <span>•</span>
+                <span id="hero-date-label">Loading date...</span>
+              </div>
+              <h1 class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight leading-tight">
+                How Much Do You Know About Christmas?
+              </h1>
+              <p class="text-white/85 text-sm sm:text-base leading-relaxed">
+                Test your holiday knowledge across 7 festive categories—including the events of Christmas Day and hidden details pointing to the Cross—earn mastery badges, and count down to Christmas Day &amp; New Year's Day.
+              </p>
+            </div>
+
+            <!-- Dual Live Countdowns -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 w-full lg:w-auto lg:min-w-[440px]">
+              <!-- Christmas Day Countdown Card -->
+              <div class="bg-white/12 backdrop-blur-md rounded-xl p-4 border border-white/20">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-christmas-goldLight">🎄 Christmas Day</span>
+                  <span id="xmas-year-badge" class="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full">Dec 25</span>
+                </div>
+                <div id="xmas-countdown-grid" class="grid grid-cols-4 gap-1.5 text-center">
+                  <div class="bg-black/25 rounded-lg py-2 px-1">
+                    <div id="xmas-days" class="font-display font-extrabold text-xl leading-none">--</div>
+                    <div class="text-[10px] uppercase text-white/75 mt-1">Days</div>
+                  </div>
+                  <div class="bg-black/25 rounded-lg py-2 px-1">
+                    <div id="xmas-hours" class="font-display font-extrabold text-xl leading-none">--</div>
+                    <div class="text-[10px] uppercase text-white/75 mt-1">Hrs</div>
+                  </div>
+                  <div class="bg-black/25 rounded-lg py-2 px-1">
+                    <div id="xmas-minutes" class="font-display font-extrabold text-xl leading-none">--</div>
+                    <div class="text-[10px] uppercase text-white/75 mt-1">Min</div>
+                  </div>
+                  <div class="bg-black/25 rounded-lg py-2 px-1">
+                    <div id="xmas-seconds" class="font-display font-extrabold text-xl leading-none">--</div>
+                    <div class="text-[10px] uppercase text-white/75 mt-1">Sec</div>
+                  </div>
+                </div>
+                <div id="xmas-today-msg" class="hidden text-center py-2.5 font-display font-extrabold text-lg text-christmas-goldLight">
+                  🎉 Merry Christmas!
+                </div>
+              </div>
+
+              <!-- New Year's Day Countdown Card -->
+              <div class="bg-white/12 backdrop-blur-md rounded-xl p-4 border border-white/20">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-christmas-goldLight">🎆 New Year's Day</span>
+                  <span id="ny-year-badge" class="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full">Jan 1</span>
+                </div>
+                <div id="ny-countdown-grid" class="grid grid-cols-4 gap-1.5 text-center">
+                  <div class="bg-black/25 rounded-lg py-2 px-1">
+                    <div id="ny-days" class="font-display font-extrabold text-xl leading-none">--</div>
+                    <div class="text-[10px] uppercase text-white/75 mt-1">Days</div>
+                  </div>
+                  <div class="bg-black/25 rounded-lg py-2 px-1">
+                    <div id="ny-hours" class="font-display font-extrabold text-xl leading-none">--</div>
+                    <div class="text-[10px] uppercase text-white/75 mt-1">Hrs</div>
+                  </div>
+                  <div class="bg-black/25 rounded-lg py-2 px-1">
+                    <div id="ny-minutes" class="font-display font-extrabold text-xl leading-none">--</div>
+                    <div class="text-[10px] uppercase text-white/75 mt-1">Min</div>
+                  </div>
+                  <div class="bg-black/25 rounded-lg py-2 px-1">
+                    <div id="ny-seconds" class="font-display font-extrabold text-xl leading-none">--</div>
+                    <div class="text-[10px] uppercase text-white/75 mt-1">Sec</div>
+                  </div>
+                </div>
+                <div id="ny-today-msg" class="hidden text-center py-2.5 font-display font-extrabold text-lg text-christmas-goldLight">
+                  🥂 Happy New Year!
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Continuous Moving Santa Claus Track -->
+        <div id="santa-track-container" class="santa-track flex items-center justify-center">
+          <div id="santa-sleigh-runner" class="santa-sleigh" aria-label="Santa Claus sleigh flying across the sky">
+            <span class="text-xs font-bold bg-white/20 text-white px-2 py-0.5 rounded-full backdrop-blur-sm">Ho Ho Ho!</span>
+            <span class="santa-bob">🦌🦌🛷🎅</span>
+          </div>
+          <div id="santa-here-badge" class="hidden items-center gap-2 px-4 py-1 rounded-full bg-christmas-gold text-stone-900 font-display font-extrabold text-sm shadow-md">
+            🎅 Merry Christmas! Santa is here! 🎄
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Stats Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-xl p-4 border border-stone-200 shadow-sm">
+          <div class="text-xs font-bold uppercase tracking-wider text-stone-500">Answered</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="stat-answered" class="font-display font-extrabold text-2xl sm:text-3xl text-stone-900">0</span>
+            <span id="stat-total" class="text-xs font-semibold text-stone-500">/ 50</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-stone-200 shadow-sm">
+          <div class="text-xs font-bold uppercase tracking-wider text-stone-500">Accuracy</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="stat-accuracy" class="font-display font-extrabold text-2xl sm:text-3xl text-christmas-green">0%</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-stone-200 shadow-sm">
+          <div class="text-xs font-bold uppercase tracking-wider text-stone-500">Correct</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="stat-correct" class="font-display font-extrabold text-2xl sm:text-3xl text-christmas-red">0</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-stone-200 shadow-sm">
+          <div class="text-xs font-bold uppercase tracking-wider text-stone-500">Mastered</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="stat-mastered" class="font-display font-extrabold text-2xl sm:text-3xl text-amber-600">0</span>
+            <span class="text-xs font-semibold text-stone-500">/ 7 sections</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Topic Plates / Cards Grid -->
+      <div class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 class="font-display font-extrabold text-2xl text-stone-900">Choose a Quiz Section</h2>
+            <p class="text-sm text-stone-600">All progress is automatically saved in your browser.</p>
+          </div>
+          <button id="view-results-quick-btn" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-christmas-green text-white font-bold text-sm hover:bg-christmas-greenDark transition shadow-sm">
+            View Progress &amp; Results →
+          </button>
+        </div>
+
+        <div id="topic-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== QUIZ SECTION VIEW ==================== -->
+    <section id="view-quiz" class="hidden space-y-6">
+      <!-- Section Header Strip -->
+      <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div id="quiz-section-icon" class="w-12 h-12 rounded-xl bg-red-50 text-2xl flex items-center justify-center border border-red-100">
+            🍪
+          </div>
+          <div>
+            <h2 id="quiz-section-title" class="font-display font-extrabold text-xl sm:text-2xl text-stone-900 leading-tight">
+              Section Title
+            </h2>
+            <p id="quiz-section-desc" class="text-sm text-stone-600">Section description</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <button id="reset-section-btn" class="px-3 py-2 rounded-lg text-xs font-bold border border-stone-300 text-stone-700 hover:bg-stone-100 transition">
+            Reset Section
+          </button>
+          <button id="back-to-home-btn" class="px-3 py-2 rounded-lg text-xs font-bold bg-stone-900 text-white hover:bg-stone-800 transition">
+            ← Home
+          </button>
+        </div>
+      </div>
+
+      <!-- Quiz Layout: Card + Navigator -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Main Column (Reading Card + Question Card) -->
+        <div class="lg:col-span-8 space-y-5">
+
+          <!-- Collapsible Reading Card for Section 7: Events of Christmas & The Cross -->
+          <div id="events-reading-card" class="hidden bg-white rounded-2xl border border-red-200 shadow-sm overflow-hidden">
+            <button id="toggle-reading-card-btn" type="button" aria-expanded="true" class="w-full px-5 py-4 bg-gradient-to-r from-red-50 via-amber-50/60 to-emerald-50/50 border-b border-red-100 flex items-center justify-between gap-3 text-left focus:outline-none">
+              <div class="flex items-center gap-2.5">
+                <span class="text-xl">📖</span>
+                <div>
+                  <h3 class="font-display font-extrabold text-base sm:text-lg text-christmas-redDark">
+                    Christmas Day Events &amp; Hidden Foreshadowings
+                  </h3>
+                  <p class="text-xs text-stone-600">Timeline of the Nativity &amp; prophetic details pointing to Christ's death on the Cross</p>
+                </div>
+              </div>
+              <span id="reading-card-chevron" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-stone-200 text-stone-700 shrink-0">
+                Hide ▲
+              </span>
+            </button>
+
+            <div id="events-reading-body" class="p-5 sm:p-6 space-y-5 text-sm text-stone-700">
+              <!-- Timeline Grid -->
+              <div class="space-y-3">
+                <h4 class="font-display font-bold text-xs uppercase tracking-wider text-christmas-green">Key Events Timeline</h4>
+                <ol class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <li class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                    <div class="font-bold text-stone-900">1. Annunciation &amp; Census</div>
+                    <p class="text-xs text-stone-600 mt-0.5 leading-relaxed">Gabriel announces Jesus' birth to Mary (Lk 1:26–38). Caesar Augustus' decree sends Joseph and Mary from Nazareth to Bethlehem (Lk 2:1–5).</p>
+                  </li>
+                  <li class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                    <div class="font-bold text-stone-900">2. Birth in Bethlehem</div>
+                    <p class="text-xs text-stone-600 mt-0.5 leading-relaxed">With no room in the guest room/inn, Jesus is wrapped in swaddling cloths and laid in a stone feeding trough (manger) (Lk 2:6–7).</p>
+                  </li>
+                  <li class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                    <div class="font-bold text-stone-900">3. Shepherds &amp; Angels</div>
+                    <p class="text-xs text-stone-600 mt-0.5 leading-relaxed">Angels proclaim "Peace on earth" to shepherds watching flocks near Bethlehem, who hurry to witness the newborn Lamb (Lk 2:8–20).</p>
+                  </li>
+                  <li class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+                    <div class="font-bold text-stone-900">4. Presentation at the Temple</div>
+                    <p class="text-xs text-stone-600 mt-0.5 leading-relaxed">Simeon blesses the child and prophesies to Mary that a sword will pierce her own soul too—foreshadowing Calvary (Lk 2:22–35).</p>
+                  </li>
+                  <li class="sm:col-span-2 p-3 rounded-xl bg-stone-50 border border-stone-200">
+                    <div class="font-bold text-stone-900">5. Visit of the Magi &amp; Flight to Egypt</div>
+                    <p class="text-xs text-stone-600 mt-0.5 leading-relaxed">Wise men from the East follow the Star and present <strong>gold, frankincense, and myrrh</strong> (Mt 2:1–11). Warned in a dream, they bypass King Herod, and Joseph flees with Mary and Jesus to Egypt—echoing the Exodus Passover lamb (Mt 2:12–15; Hosea 11:1).</p>
+                  </li>
+                </ol>
+              </div>
+
+              <!-- Hidden Details Pointing to the Cross -->
+              <div class="space-y-2.5 pt-2 border-t border-stone-200">
+                <h4 class="font-display font-bold text-xs uppercase tracking-wider text-christmas-redDark">Hidden Details Pointing to the Cross</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div class="p-2.5 rounded-lg bg-red-50/70 border border-red-100">
+                    <span class="font-bold text-christmas-redDark">✝️ Myrrh (Mt 2:11, Mk 15:23, Jn 19:39):</span> A bitter embalming spice symbolizing suffering, death, and burial.
+                  </div>
+                  <div class="p-2.5 rounded-lg bg-red-50/70 border border-red-100">
+                    <span class="font-bold text-christmas-redDark">🧻 Swaddling Cloths (Lk 2:7):</span> Echoes the linen burial strips wrapped around Jesus' body in the tomb (Jn 19:40).
+                  </div>
+                  <div class="p-2.5 rounded-lg bg-red-50/70 border border-red-100">
+                    <span class="font-bold text-christmas-redDark">🍞 Bethlehem ("House of Bread"):</span> Points to Jesus calling Himself the "Bread of Life" broken for the world (Jn 6:35).
+                  </div>
+                  <div class="p-2.5 rounded-lg bg-red-50/70 border border-red-100">
+                    <span class="font-bold text-christmas-redDark">🐑 Stone Manger &amp; Migdal Eder:</span> Traditional place where shepherds wrapped unblemished Temple sacrificial lambs.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Question Card -->
+          <div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+            <!-- Card Top Meta Bar -->
+            <div class="px-6 py-4 bg-stone-50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span id="q-counter" class="font-display font-extrabold text-sm text-stone-900">Question 1 of 7</span>
+                <span id="q-type-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-200 text-stone-700">Multiple Choice</span>
+              </div>
+              <span id="q-difficulty-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide bg-emerald-100 text-emerald-800">
+                Easy
+              </span>
+            </div>
+
+            <!-- Question Body -->
+            <div class="p-6 sm:p-8 space-y-6">
+              <h3 id="q-text" class="font-display font-bold text-xl sm:text-2xl text-stone-900 leading-snug">
+                Question text goes here...
+              </h3>
+
+              <!-- Multiple Choice / True-False Container -->
+              <div id="q-options-container" class="space-y-3">
+                <!-- Populated dynamically -->
+              </div>
+
+              <!-- Fill in the Blank Container -->
+              <div id="q-fill-container" class="hidden space-y-3">
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input id="q-fill-input" type="text" placeholder="Type your answer here..." class="flex-1 px-4 py-3 rounded-xl border-2 border-stone-300 focus:border-christmas-red focus:outline-none text-base font-medium" />
+                  <button id="q-fill-submit" class="px-6 py-3 rounded-xl bg-christmas-red text-white font-bold hover:bg-christmas-redDark transition shadow-sm">
+                    Check Answer
+                  </button>
+                </div>
+                <p class="text-xs text-stone-500">Tip: Press <kbd class="px-1.5 py-0.5 bg-stone-100 border border-stone-300 rounded font-mono">Enter</kbd> to submit your answer.</p>
+              </div>
+
+              <!-- Instant Feedback & Explanation Box -->
+              <div id="q-feedback-box" class="hidden rounded-xl p-4 sm:p-5 border-l-4 space-y-1.5">
+                <div id="q-feedback-title" class="font-display font-extrabold text-base flex items-center gap-2">
+                  <!-- Correct / Incorrect -->
+                </div>
+                <p id="q-feedback-explanation" class="text-sm leading-relaxed text-stone-800"></p>
+              </div>
+            </div>
+
+            <!-- Card Footer Navigation -->
+            <div class="px-6 py-4 bg-stone-50 border-t border-stone-200 flex items-center justify-between gap-3">
+              <button id="prev-q-btn" class="px-4 py-2.5 rounded-xl font-bold text-sm border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed transition">
+                ← Previous
+              </button>
+              <div class="hidden sm:block text-xs text-stone-500 font-medium">
+                Shortcuts: <kbd class="px-1.5 py-0.5 bg-white border border-stone-300 rounded">1</kbd>-<kbd class="px-1.5 py-0.5 bg-white border border-stone-300 rounded">4</kbd> or <kbd class="px-1.5 py-0.5 bg-white border border-stone-300 rounded">←</kbd>/<kbd class="px-1.5 py-0.5 bg-white border border-stone-300 rounded">→</kbd>
+              </div>
+              <button id="next-q-btn" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-christmas-green text-white hover:bg-christmas-greenDark transition shadow-sm">
+                Next →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question Map / Navigator Sidebar -->
+        <aside class="lg:col-span-4 bg-white rounded-2xl p-5 border border-stone-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h4 class="font-display font-extrabold text-base text-stone-900">Question Map</h4>
+            <span id="sidebar-section-score" class="text-xs font-bold px-2.5 py-1 rounded-full bg-stone-100 text-stone-700">0 / 7 answered</span>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
+            <div id="sidebar-progress-bar" class="h-full bg-christmas-green transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <!-- Numbered Pills Grid -->
+          <div id="question-map-grid" class="grid grid-cols-5 sm:grid-cols-7 lg:grid-cols-4 gap-2">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Legend -->
+          <div class="pt-3 border-t border-stone-100 flex flex-wrap gap-3 text-xs text-stone-600">
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-christmas-green inline-block"></span> Correct</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-christmas-red inline-block"></span> Missed</div>
+            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-stone-200 inline-block"></span> Unanswered</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== RESULTS & PROGRESS VIEW ==================== -->
+    <section id="view-results" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl p-6 sm:p-8 border border-stone-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="space-y-1">
+          <div class="text-xs font-bold uppercase tracking-wider text-christmas-red">Your Festive Scorecard</div>
+          <h2 class="font-display font-extrabold text-3xl text-stone-900">Progress &amp; Results</h2>
+          <p class="text-sm text-stone-600">Review your accuracy across all 7 Christmas knowledge categories.</p>
+        </div>
+        <div class="flex items-center gap-5 bg-stone-50 px-6 py-4 rounded-2xl border border-stone-200">
+          <div class="text-center">
+            <div id="results-overall-pct" class="font-display font-extrabold text-4xl text-christmas-green">0%</div>
+            <div class="text-xs font-bold uppercase text-stone-500">Overall Score</div>
+          </div>
+          <div class="w-px h-10 bg-stone-300"></div>
+          <div class="text-center">
+            <div id="results-total-correct" class="font-display font-extrabold text-2xl text-stone-900">0 / 50</div>
+            <div class="text-xs font-bold uppercase text-stone-500">Correct</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Breakdown Bars -->
+      <div id="results-breakdown-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Actions -->
+      <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 class="font-display font-bold text-lg text-stone-900">Want to improve your score?</h3>
+          <p class="text-sm text-stone-600">Practice any missed questions or start completely fresh.</p>
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+          <button id="practice-missed-btn" class="px-5 py-2.5 rounded-xl bg-christmas-red text-white font-bold text-sm hover:bg-christmas-redDark transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">
+            Retry Missed Questions
+          </button>
+          <button id="reset-all-btn" class="px-5 py-2.5 rounded-xl border border-stone-300 text-stone-700 font-bold text-sm hover:bg-stone-100 transition">
+            Reset All Progress
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Custom Confirmation Modal (No alert/confirm) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-stone-200 space-y-4">
+      <h3 id="modal-title" class="font-display font-extrabold text-xl text-stone-900">Confirm Action</h3>
+      <p id="modal-message" class="text-sm text-stone-600 leading-relaxed">Are you sure?</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="modal-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 transition">Cancel</button>
+        <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-christmas-red hover:bg-christmas-redDark transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="relative z-20 mt-12 border-t border-stone-200 bg-white/80 backdrop-blur-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
+      <div>© <span id="footer-year">2026</span> Christmas Knowledge Hub • Built for festive learning</div>
+      <div>Progress saved locally via <code class="px-1.5 py-0.5 bg-stone-100 rounded text-stone-700">localStorage</code></div>
+    </div>
+  </footer>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    /*************************************************************************
+     * 1. QUIZ DATA (6 Original Sections + Section 7 Events & Cross = 50 Total)
+     *************************************************************************/
+    const SECTIONS = [
+      {
+        id: 'food',
+        title: 'Food & Drinks',
+        shortTitle: 'Food',
+        icon: '🍪',
+        color: '#c8102e',
+        description: 'Eggnog, figgy pudding, candy canes, panettone, and global holiday feasts.',
+        questions: [
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'Which classic sweet Italian Christmas bread is dome-shaped and studded with candied fruit and raisins?',
+            options: ['Focaccia', 'Panettone', 'Brioche', 'Challah'],
+            answer: 1,
+            explanation: 'Panettone originated in Milan, Italy, and is a tall, fluffy sweet bread traditionally enjoyed around Christmas and New Year.'
+          },
+          {
+            type: 'tf',
+            difficulty: 'Easy',
+            q: 'True or False: Traditional Christmas eggnog is made using milk, cream, sugar, and whipped eggs.',
+            options: ['True', 'False'],
+            answer: 0,
+            explanation: 'True! Eggnog combines milk, cream, sugar, egg yolks, and whipped egg whites, often topped with nutmeg or cinnamon.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'According to popular folklore, the J-shape of the candy cane was designed to resemble what?',
+            options: ['A sleigh runner', "A shepherd's crook", 'A winter icicle', 'A reindeer antler'],
+            answer: 1,
+            explanation: "Legend says a German choirmaster bent white sugar sticks into shepherd's crooks in 1670 to keep children quiet during church services."
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'In Japan, what fast-food meal has become a wildly popular Christmas Eve tradition since the 1970s?',
+            options: ['Pizza Hut', 'KFC fried chicken', 'McDonald’s burgers', 'Ramen sets'],
+            answer: 1,
+            explanation: 'Thanks to a wildly successful 1974 marketing campaign ("Kurisumasu ni wa Kentakkii!"), millions of families in Japan order KFC every Christmas.'
+          },
+          {
+            type: 'fill',
+            difficulty: 'Medium',
+            q: 'Fill in the blank: The song "We Wish You a Merry Christmas" famously asks to be brought some ______ pudding.',
+            acceptable: ['figgy'],
+            displayAnswer: 'figgy',
+            explanation: 'Figgy pudding (similar to modern plum pudding) is a rich, steamed British dessert traditionally made with dried figs, spices, and breadcrumbs.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'What warm, spiced red wine beverage is commonly sold at European Christmas markets?',
+            options: ['Sangria', 'Mulled wine (Glühwein)', 'Prosecco', 'Champagne'],
+            answer: 1,
+            explanation: 'Mulled wine (called Glühwein in Germany and vin chaud in France) is heated with cinnamon, cloves, star anise, and citrus.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Hard',
+            q: 'Which English monarch is often credited with popularizing gingerbread men shaped like visiting dignitaries?',
+            options: ['King Henry VIII', 'Queen Elizabeth I', 'Queen Victoria', 'King George III'],
+            answer: 1,
+            explanation: 'Queen Elizabeth I reportedly presented gingerbread figures decorated to resemble important guests at her royal court.'
+          }
+        ]
+      },
+      {
+        id: 'movies',
+        title: 'Movies',
+        shortTitle: 'Movies',
+        icon: '🎬',
+        color: '#0f7d47',
+        description: 'Home Alone, Elf, It’s a Wonderful Life, The Polar Express, and holiday classics.',
+        questions: [
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'In "Home Alone" (1990), what city does the McCallister family accidentally fly to without Kevin?',
+            options: ['London', 'Paris', 'Rome', 'Tokyo'],
+            answer: 1,
+            explanation: 'The McCallisters fly to Paris, France, for Christmas while 8-year-old Kevin is left behind in Chicago.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'In "Elf" (2003), what are the four main food groups according to Buddy the Elf?',
+            options: [
+              'Cookies, cocoa, pie, and cake',
+              'Candy, candy canes, candy corns, and syrup',
+              'Sugar, spice, chocolate, and fudge',
+              'Peppermint, marshmallows, icing, and caramel'
+            ],
+            answer: 1,
+            explanation: 'Buddy famously declares: "We elves try to stick to the four main food groups: candy, candy canes, candy corns, and syrup!"'
+          },
+          {
+            type: 'fill',
+            difficulty: 'Medium',
+            q: 'Fill in the blank: In "It’s a Wonderful Life", Clarence tells George Bailey that every time a bell rings, an ______ gets his wings.',
+            acceptable: ['angel'],
+            displayAnswer: 'angel',
+            explanation: 'Zuzu Bailey says "Every time a bell rings, an angel gets his wings," confirming Clarence finally earned his!'
+          },
+          {
+            type: 'tf',
+            difficulty: 'Easy',
+            q: 'True or False: In "The Polar Express", the first gift of Christmas given to the hero boy is a silver sleigh bell.',
+            options: ['True', 'False'],
+            answer: 0,
+            explanation: 'True! Santa gives the boy a silver bell from his sleigh, which only those who truly believe can hear ring.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'How many ghosts visit Ebenezer Scrooge in total in Charles Dickens’ "A Christmas Carol" (including Jacob Marley)?',
+            options: ['3', '4', '5', '2'],
+            answer: 1,
+            explanation: 'Scrooge is visited by four ghosts: his former partner Jacob Marley, plus the Ghosts of Christmas Past, Present, and Yet to Come.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'In which Los Angeles skyscraper does the action movie "Die Hard" take place on Christmas Eve?',
+            options: ['Stark Tower', 'Nakatomi Plaza', 'Empire Building', 'Century Tower'],
+            answer: 1,
+            explanation: 'John McClane attends his wife’s company Christmas party at Nakatomi Plaza before Hans Gruber takes over the building.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'What is the name of the Grinch’s loyal dog in "How the Grinch Stole Christmas"?',
+            options: ['Buddy', 'Max', 'Rex', 'Bruno'],
+            answer: 1,
+            explanation: 'Max is the Grinch’s sweet dog, whom the Grinch disguises as a reindeer with a single tied-on antler.'
+          }
+        ]
+      },
+      {
+        id: 'traditions',
+        title: 'Games & Traditions',
+        shortTitle: 'Traditions',
+        icon: '🎁',
+        color: '#e0b400',
+        description: 'Secret Santa, White Elephant, advent calendars, crackers, and festive customs.',
+        questions: [
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'In a White Elephant gift exchange, what is the fun twist that separates it from a standard Secret Santa?',
+            options: [
+              'Gifts must be handmade',
+              'Participants can "steal" unwrapped gifts from others',
+              'Gifts are only given to the youngest person',
+              'Everyone opens gifts blindfolded'
+            ],
+            answer: 1,
+            explanation: 'White Elephant (or Yankee Swap) allows players on their turn to either open a new gift or steal one already opened by another player.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'Which traditional British Christmas table item pops with a snap and contains a paper crown, joke, and small trinket?',
+            options: ['Yule log', 'Christmas cracker', 'Mince pie', 'Snow globe'],
+            answer: 1,
+            explanation: 'Invented by Tom Smith in 1847, Christmas crackers use a small friction strip to make a popping sound when pulled apart.'
+          },
+          {
+            type: 'tf',
+            difficulty: 'Easy',
+            q: 'True or False: Traditional Advent calendars count down the days of December leading up to Christmas Day.',
+            options: ['True', 'False'],
+            answer: 0,
+            explanation: 'True! Most Advent calendars have 24 numbered doors from December 1 through Christmas Eve (December 24).'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'Which evergreen parasitic plant is hung in doorways with the tradition of stealing a kiss beneath it?',
+            options: ['Holly', 'Mistletoe', 'Ivy', 'Pinecone'],
+            answer: 1,
+            explanation: 'Kissing under the mistletoe dates back to ancient Norse mythology and became widely popular in Victorian England.'
+          },
+          {
+            type: 'fill',
+            difficulty: 'Easy',
+            q: 'Fill in the blank: The holiday tradition where each participant anonymously buys a gift for one randomly assigned person is called Secret ______.',
+            acceptable: ['santa'],
+            displayAnswer: 'Santa',
+            explanation: 'Secret Santa (known as Kris Kringle in Australia and Ireland) keeps gift-giving fun and budget-friendly for large groups.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'In the spinning top game of dreidel played during Hanukkah (often alongside winter holidays), how many sides does a dreidel have?',
+            options: ['3', '4', '6', '8'],
+            answer: 1,
+            explanation: 'A dreidel is a four-sided spinning top inscribed with Hebrew letters: Nun, Gimel, Hey, and Shin.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'In which decade did Ugly Christmas Sweater parties explode into a global holiday trend?',
+            options: ['1970s', '1980s', '2000s', '1960s'],
+            answer: 2,
+            explanation: 'The first well-known ugly Christmas sweater party was held in Vancouver in 2002, turning cheesy 1980s knitwear into a beloved tradition.'
+          }
+        ]
+      },
+      {
+        id: 'trivia',
+        title: 'Christmas Trivia',
+        shortTitle: 'Trivia',
+        icon: '🎶',
+        color: '#a00c24',
+        description: 'Carols, The 12 Days of Christmas, world records, and iconic holiday songs.',
+        questions: [
+          {
+            type: 'mcq',
+            difficulty: 'Hard',
+            q: 'In "The Twelve Days of Christmas", if you add up every single gift given across all 12 verses, how many total gifts are given?',
+            options: ['78', '144', '364', '365'],
+            answer: 2,
+            explanation: '364 gifts! Because the gifts repeat in each verse (12 partridges, 22 turtle doves, etc.), the sum equals 364—one for every day of the year except Christmas.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'Which iconic Christmas song was actually written for Thanksgiving in 1857?',
+            options: ['Silent Night', 'Jingle Bells', 'Deck the Halls', 'O Holy Night'],
+            answer: 1,
+            explanation: 'James Lord Pierpont wrote "One Horse Open Sleigh" (later "Jingle Bells") for a Thanksgiving church program in Medford, Massachusetts.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'Which song holds the Guinness World Record as the best-selling physical single of all time?',
+            options: ['All I Want for Christmas Is You', 'White Christmas (Bing Crosby)', 'Last Christmas', 'Feliz Navidad'],
+            answer: 1,
+            explanation: 'Bing Crosby’s 1942 recording of "White Christmas" has sold an estimated 50 million+ copies worldwide.'
+          },
+          {
+            type: 'fill',
+            difficulty: 'Easy',
+            q: 'Fill in the blank: In Spanish-speaking countries, people wish each other "______ Navidad".',
+            acceptable: ['feliz'],
+            displayAnswer: 'Feliz',
+            explanation: '"Feliz Navidad" means "Merry Christmas" in Spanish, also popularized globally by José Feliciano’s 1970 hit song.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'In "The Twelve Days of Christmas", what gift is given on the 5th day?',
+            options: ['Five calling birds', 'Five golden rings', 'Five French hens', 'Five lords a-leaping'],
+            answer: 1,
+            explanation: '"Five golden rings!" is the dramatic centerpiece of the song—historically believed by some to refer to five ring-necked pheasants.'
+          },
+          {
+            type: 'tf',
+            difficulty: 'Easy',
+            q: 'True or False: "Silent Night" was originally composed in German ("Stille Nacht") in Austria in 1818.',
+            options: ['True', 'False'],
+            answer: 0,
+            explanation: 'True! Father Joseph Mohr wrote the lyrics and Franz Xaver Gruber composed the melody for guitar on Christmas Eve in Oberndorf, Austria.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'Which country traditionally gifts a giant Norway spruce Christmas tree to London’s Trafalgar Square every year since 1947?',
+            options: ['Sweden', 'Norway', 'Canada', 'Finland'],
+            answer: 1,
+            explanation: 'Norway gifts the tree annually as a thank-you for Britain’s support during World War II.'
+          }
+        ]
+      },
+      {
+        id: 'origin',
+        title: 'The Origin of Christmas',
+        shortTitle: 'Origin',
+        icon: '📜',
+        color: '#0a5c34',
+        description: 'Saturnalia, Yule, St. Nicholas, December 25 history, and modern Santa’s image.',
+        questions: [
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'Which 4th-century Christian bishop from Myra (modern-day Turkey) inspired the legend of Santa Claus?',
+            options: ['St. Patrick', 'St. Nicholas', 'St. Francis', 'St. Valentine'],
+            answer: 1,
+            explanation: 'St. Nicholas of Myra was famous for his secret generosity and gift-giving, especially to children and those in need.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'Which ancient Roman winter festival held in mid-December featured feasting, role-reversal, and gift-giving?',
+            options: ['Lupercalia', 'Saturnalia', 'Bacchanalia', 'Floralia'],
+            answer: 1,
+            explanation: 'Saturnalia honored Saturn, the god of agriculture, and many of its cheerful customs influenced later winter celebrations.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'In which country did the modern tradition of bringing an evergreen Christmas tree indoors and decorating it begin?',
+            options: ['England', 'Germany', 'France', 'Norway'],
+            answer: 1,
+            explanation: 'The modern Christmas tree started in 16th-century Germany, where devout Christians brought decorated fir trees into their homes.'
+          },
+          {
+            type: 'tf',
+            difficulty: 'Medium',
+            q: 'True or False: December 25th was officially celebrated as Christmas in Rome as early as 336 AD.',
+            options: ['True', 'False'],
+            answer: 0,
+            explanation: 'True! The earliest recorded celebration of Christmas on December 25 appears in the Roman Chronograph of 354, referencing the year 336 AD.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'Which beverage company’s 1931 advertising campaign by artist Haddon Sundblom helped cement Santa Claus’s warm, jolly red-and-white image?',
+            options: ['Pepsi', 'Coca-Cola', 'Starbucks', 'Dr Pepper'],
+            answer: 1,
+            explanation: 'While red suits existed before 1931, Haddon Sundblom’s iconic Coca-Cola illustrations made the cheerful, rosy-cheeked Santa universal.'
+          },
+          {
+            type: 'fill',
+            difficulty: 'Medium',
+            q: 'Fill in the blank: The ancient Germanic winter solstice festival that gave us the "______ log" is called Yule.',
+            acceptable: ['yule'],
+            displayAnswer: 'Yule',
+            explanation: 'Yule was celebrated across Northern Europe during the winter solstice, giving rise to Yule logs, mistletoe, and evergreen wreaths.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Hard',
+            q: 'Who brought the German Christmas tree tradition into the British royal household, popularizing it across the English-speaking world in the 1840s?',
+            options: ['King George IV', 'Prince Albert', 'Charles Dickens', 'Lord Byron'],
+            answer: 1,
+            explanation: 'Queen Victoria’s German-born husband, Prince Albert, set up a decorated tree at Windsor Castle, sparking a massive craze after an 1848 illustration.'
+          }
+        ]
+      },
+      {
+        id: 'santa',
+        title: 'Santa, Mrs. Claus, Reindeer & Elves',
+        shortTitle: 'Santa & Crew',
+        icon: '🎅',
+        color: '#e0b400',
+        description: 'North Pole lore, Santa’s aliases, Mrs. Claus’s debut, all 9 reindeer, and Rudolph.',
+        questions: [
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'Which department store hired Robert L. May in 1939 to write the story that introduced Rudolph the Red-Nosed Reindeer?',
+            options: ['Macy’s', 'Montgomery Ward', 'Sears', 'Harrods'],
+            answer: 1,
+            explanation: 'Montgomery Ward commissioned the booklet as a holiday giveaway for children, and it quickly became a global Christmas icon.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'How many reindeer pull Santa’s sleigh in total when you include Rudolph?',
+            options: ['8', '9', '10', '7'],
+            answer: 1,
+            explanation: 'There are 9 reindeer: Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner, Blitzen, and Rudolph leading the way!'
+          },
+          {
+            type: 'fill',
+            difficulty: 'Medium',
+            q: 'Fill in the blank: The Dutch name for St. Nicholas, which evolved into the English name "Santa Claus", is ______.',
+            acceptable: ['sinterklaas'],
+            displayAnswer: 'Sinterklaas',
+            explanation: 'Dutch settlers brought Sinterklaas traditions to New Amsterdam (modern-day New York), where the name transformed into Santa Claus.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Hard',
+            q: 'In what year did Mrs. Claus make her first known literary appearance (in James Rees’s story "A Christmas Legend")?',
+            options: ['1823', '1849', '1901', '1931'],
+            answer: 1,
+            explanation: 'Mrs. Claus first appeared in 1849 in "A Christmas Legend" by Philadelphia missionary James Rees, and grew famous via Katharine Lee Bates’s 1889 poem.'
+          },
+          {
+            type: 'tf',
+            difficulty: 'Easy',
+            q: 'True or False: In real life, both male and female reindeer grow antlers, and males typically shed theirs before winter while females keep theirs through Christmas.',
+            options: ['True', 'False'],
+            answer: 0,
+            explanation: 'True! Fun biology fact: scientifically speaking, Santa’s antlered reindeer pulling the sleigh on Christmas Eve would likely be female!'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'Which of the following is NOT one of Santa’s original 8 reindeer named in the 1823 poem "A Visit from St. Nicholas"?',
+            options: ['Comet', 'Cupid', 'Frosty', 'Vixen'],
+            answer: 2,
+            explanation: 'Frosty is the famous snowman! The original 8 reindeer are Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner, and Blitzen.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'In modern Christmas lore, what is the primary job of Santa’s elves at the North Pole workshop?',
+            options: [
+              'Driving the sleigh',
+              'Crafting toys and wrapping gifts',
+              'Cooking Christmas dinner for the world',
+              'Clearing snow from chimneys'
+            ],
+            answer: 1,
+            explanation: 'Santa’s workshop elves spend all year designing, building, painting, and wrapping toys for children on the Nice List.'
+          }
+        ]
+      },
+      {
+        id: 'events',
+        title: 'Events of Christmas & The Cross',
+        shortTitle: 'Events & Cross',
+        icon: '✝️',
+        color: '#a00c24',
+        description: 'The Nativity events, the Three Wise Men (Magi), and hidden prophetic details pointing to Christ’s death on the cross.',
+        questions: [
+          {
+            type: 'mcq',
+            difficulty: 'Easy',
+            q: 'The Magi (Three Wise Men) presented Jesus with gold, frankincense, and myrrh. Which of those gifts symbolizes His suffering, death, and burial?',
+            options: ['Gold', 'Frankincense', 'Myrrh', 'None of them'],
+            answer: 2,
+            explanation: 'Gold honored His kingship, frankincense honored His priesthood and deity, and myrrh—an embalming spice—foreshadowed His suffering, death, and burial (Matthew 2:11).'
+          },
+          {
+            type: 'fill',
+            difficulty: 'Medium',
+            q: 'Fill in the blank: The gift of ______ was used in burial preparations and offered to Jesus on the cross.',
+            acceptable: ['myrrh'],
+            displayAnswer: 'myrrh',
+            explanation: 'Myrrh was both a precious burial spice and a bitter analgesic mixed with wine offered to Jesus before His crucifixion (Mark 15:23) and brought for His burial (John 19:39).'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'At His birth, Mary wrapped Jesus in "swaddling cloths" (Luke 2:7). Which later event in the Gospels directly mirrors this imagery?',
+            options: [
+              'His baptism in the Jordan River',
+              'His body being wrapped in linen burial strips in the tomb (John 19:40)',
+              'The robe worn at His transfiguration',
+              'The purple cloak placed on Him by soldiers'
+            ],
+            answer: 1,
+            explanation: 'From cradle to tomb, Jesus is wrapped in strips of cloth—swaddling cloths at His birth (Luke 2:7) and linen burial wrappings at His death (John 19:40).'
+          },
+          {
+            type: 'tf',
+            difficulty: 'Easy',
+            q: 'True or False: The name Bethlehem literally means "House of Bread," pointing to Jesus as the "Bread of Life."',
+            options: ['True', 'False'],
+            answer: 0,
+            explanation: 'True! In Hebrew, Beit Lechem means "House of Bread." Jesus was born there and later declared, "I am the bread of life" (John 6:35)—broken for the world.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'Jesus was laid in a stone manger (feeding trough) after His birth. What does this humble detail foreshadow about His mission?',
+            options: [
+              'He would become a wealthy landowner',
+              'He would offer His sacrificial body as spiritual nourishment for the world',
+              'He would only preach to farmers',
+              'He would rebuild Solomon’s Temple out of stone'
+            ],
+            answer: 1,
+            explanation: 'Being laid in a feeding trough in the "House of Bread" symbolically points to Christ giving His own body on the cross as the bread of life for humanity.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Hard',
+            q: 'According to the Migdal Eder ("Tower of the Flock") tradition, why were the shepherds of Bethlehem watching flocks nearby when the angels appeared?',
+            options: [
+              'They were traveling merchants heading to Egypt',
+              'They were tending unblemished sacrificial lambs destined for the Temple in Jerusalem',
+              'They were hiding from Roman tax collectors',
+              'They were building a new synagogue'
+            ],
+            answer: 1,
+            explanation: 'Migdal Eder near Bethlehem was traditionally where shepherds raised and wrapped unblemished lambs for Temple sacrifices—making it fitting they were the first to greet the newborn "Lamb of God" (John 1:29).'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'After following the Star and worshiping Jesus, how did the Magi respond when warned in a dream about King Herod’s deadly plot—leading to the Flight to Egypt?',
+            options: [
+              'They reported Jesus’ location to Herod’s guards',
+              'They returned to their country by another route, bypassing Herod',
+              'They remained in Bethlehem indefinitely',
+              'They traveled straight to Rome to petition Caesar'
+            ],
+            answer: 1,
+            explanation: 'Warned in a dream, the Magi returned home by another way (Matthew 2:12). Joseph then fled with Mary and Jesus to Egypt, echoing Hosea 11:1 ("Out of Egypt I called my son") and the Exodus Passover lamb.'
+          },
+          {
+            type: 'mcq',
+            difficulty: 'Medium',
+            q: 'Where in Scripture does the bitter spice myrrh appear at BOTH the beginning and the end of Jesus’ earthly life?',
+            options: [
+              'Only in the Book of Psalms',
+              'At His birth (Matthew 2:11) and at His cross and tomb (Mark 15:23, John 19:39)',
+              'Only at the wedding at Cana',
+              'At His baptism and His ascension'
+            ],
+            answer: 1,
+            explanation: 'Myrrh bookends Christ’s earthly life: gifted by the Magi at His birth (Matthew 2:11), offered to Him on the cross (Mark 15:23), and used by Nicodemus for His burial (John 19:39).'
+          }
+        ]
+      }
+    ];
+
+    const TOTAL_QUESTIONS = SECTIONS.reduce((sum, s) => sum + s.questions.length, 0);
+    const STORAGE_KEY = 'christmas_hub_progress_v2';
+
+    /*************************************************************************
+     * 2. STATE MANAGEMENT (with localStorage)
+     *************************************************************************/
+    let state = {
+      currentView: 'home',       // 'home' | 'quiz' | 'results'
+      currentSectionId: 'food',
+      currentQuestionIdx: 0,
+      answers: {},               // { "food-0": { selected: 1, correct: true } }
+      fireworksPreview: false,
+      readingCardOpen: true,
+      snowActive: true
+    };
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state.answers = parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load saved progress:', e);
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.answers));
+      } catch (e) {
+        console.warn('Could not save progress:', e);
+      }
+    }
+
+    /*************************************************************************
+     * 3. PERPETUAL SNOWFALL CANVAS (HiDPI Crystalline Flakes + Bokeh)
+     *************************************************************************/
+    (() => {
+      const snowCanvas = document.getElementById('snow-canvas');
+      if (!snowCanvas) return;
+      const ctx = snowCanvas.getContext('2d');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let flakes = [];
+      let rafId = null;
+      let enabled = !reducedMotion.matches;
+
+      function syncSnowButton() {
+        const label = document.getElementById('snow-label');
+        const btn = document.getElementById('btn-snow');
+        if (label) {
+          label.textContent = enabled ? 'Snow: On' : 'Snow: Off';
+        }
+        if (btn) {
+          btn.setAttribute('aria-pressed', String(enabled));
+          btn.classList.toggle('border-sky-300', enabled);
+          btn.classList.toggle('bg-sky-50', enabled);
+          btn.classList.toggle('text-sky-800', enabled);
+          btn.classList.toggle('border-stone-300', !enabled);
+          btn.classList.toggle('bg-stone-100', !enabled);
+          btn.classList.toggle('text-stone-600', !enabled);
+        }
+      }
+
+      function resizeSnowCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        snowCanvas.width = Math.round(width * dpr);
+        snowCanvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function createFlake(randomY = true) {
+        const isCrystal = Math.random() < 0.25;
+        return {
+          x: Math.random() * width,
+          y: randomY ? Math.random() * height : -16,
+          radius: isCrystal ? 4 + Math.random() * 5 : 1.5 + Math.random() * 3.5,
+          speedY: 0.6 + Math.random() * 1.4,
+          drift: 0.4 + Math.random() * 1.1,
+          phase: Math.random() * Math.PI * 2,
+          rotation: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 0.02,
+          alpha: 0.35 + Math.random() * 0.55,
+          isCrystal
+        };
+      }
+
+      function initFlakes() {
+        const count = Math.min(140, Math.max(40, Math.floor((width * height) / 14000)));
+        flakes = Array.from({ length: count }, () => createFlake(true));
+      }
+
+      function drawCrystal(f) {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.rotation);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${f.alpha})`;
+        ctx.lineWidth = 1.1;
+
+        for (let i = 0; i < 6; i++) {
+          ctx.rotate(Math.PI / 3);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -f.radius);
+          ctx.moveTo(0, -f.radius * 0.55);
+          ctx.lineTo(-f.radius * 0.28, -f.radius * 0.8);
+          ctx.moveTo(0, -f.radius * 0.55);
+          ctx.lineTo(f.radius * 0.28, -f.radius * 0.8);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function tick(time) {
+        if (!enabled || document.visibilityState === 'hidden') return;
+
+        ctx.clearRect(0, 0, width, height);
+
+        for (const f of flakes) {
+          f.y += f.speedY;
+          f.x += Math.sin(time * 0.001 * f.drift + f.phase) * 0.6;
+          f.rotation += f.spin;
+
+          if (f.y > height + 20) {
+            Object.assign(f, createFlake(false));
+          }
+          if (f.x > width + 20) f.x = -20;
+          if (f.x < -20) f.x = width + 20;
+
+          if (f.isCrystal) {
+            drawCrystal(f);
+          } else {
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+            ctx.fill();
+          }
+        }
+
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function setSnowEnabled(next) {
+        enabled = next;
+        state.snowActive = enabled;
+        snowCanvas.style.display = enabled ? 'block' : 'none';
+        cancelAnimationFrame(rafId);
+        if (enabled && document.visibilityState !== 'hidden') {
+          resizeSnowCanvas();
+          initFlakes();
+          rafId = requestAnimationFrame(tick);
+        }
+        syncSnowButton();
+      }
+
+      window.toggleSnow = () => setSnowEnabled(!enabled);
+
+      resizeSnowCanvas();
+      initFlakes();
+      syncSnowButton();
+
+      if (enabled && document.visibilityState !== 'hidden') {
+        rafId = requestAnimationFrame(tick);
+      }
+
+      window.addEventListener('resize', () => {
+        resizeSnowCanvas();
+        initFlakes();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        cancelAnimationFrame(rafId);
+        if (enabled && document.visibilityState !== 'hidden') {
+          rafId = requestAnimationFrame(tick);
+        }
+      });
+
+      reducedMotion.addEventListener('change', (e) => setSnowEnabled(!e.matches));
+    })();
+
+    /*************************************************************************
+     * 4. NEW YEAR'S DAY FIREWORKS CANVAS
+     *************************************************************************/
+    const fireworksCanvas = document.getElementById('fireworks-canvas');
+    const fwCtx = fireworksCanvas.getContext('2d');
+    let fwActive = false;
+    let fwParticles = [];
+    let fwTimer = null;
+
+    function resizeFireworks() {
+      fireworksCanvas.width = window.innerWidth;
+      fireworksCanvas.height = window.innerHeight;
+    }
+    resizeFireworks();
+    window.addEventListener('resize', resizeFireworks);
+
+    function spawnFireworkBurst() {
+      const colors = ['#c8102e', '#0f7d47', '#e0b400', '#ff5e78', '#ffd166', '#4ade80', '#ffffff'];
+      const x = Math.random() * (fireworksCanvas.width * 0.8) + fireworksCanvas.width * 0.1;
+      const y = Math.random() * (fireworksCanvas.height * 0.45) + fireworksCanvas.height * 0.08;
+      const baseColor = colors[Math.floor(Math.random() * colors.length)];
+      const count = 38;
+
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+        const speed = Math.random() * 4.5 + 1.5;
+        fwParticles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: Math.random() * 0.015 + 0.012,
+          color: Math.random() > 0.2 ? baseColor : '#ffffff',
+          size: Math.random() * 2.5 + 1.5
+        });
+      }
+    }
+
+    function loopFireworks() {
+      if (!fwActive && fwParticles.length === 0) {
+        fwCtx.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+        return;
+      }
+      fwCtx.globalCompositeOperation = 'destination-out';
+      fwCtx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+      fwCtx.fillRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+      fwCtx.globalCompositeOperation = 'lighter';
+
+      for (let i = fwParticles.length - 1; i >= 0; i--) {
+        const p = fwParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.045; // gravity
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          fwParticles.splice(i, 1);
+          continue;
+        }
+        fwCtx.beginPath();
+        fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fwCtx.fillStyle = p.color;
+        fwCtx.globalAlpha = Math.max(0, p.alpha);
+        fwCtx.fill();
+      }
+      fwCtx.globalAlpha = 1;
+      requestAnimationFrame(loopFireworks);
+    }
+
+    function setFireworks(enabled) {
+      fwActive = enabled;
+      const btn = document.getElementById('toggle-fireworks-btn');
+      if (enabled) {
+        fireworksCanvas.classList.add('active');
+        btn.classList.add('bg-christmas-gold', 'text-stone-900', 'border-amber-500');
+        btn.classList.remove('bg-amber-50', 'text-amber-900');
+        spawnFireworkBurst();
+        if (!fwTimer) {
+          fwTimer = setInterval(spawnFireworkBurst, 1100);
+        }
+        loopFireworks();
+      } else {
+        fireworksCanvas.classList.remove('active');
+        btn.classList.remove('bg-christmas-gold', 'text-stone-900', 'border-amber-500');
+        btn.classList.add('bg-amber-50', 'text-amber-900');
+        if (fwTimer) {
+          clearInterval(fwTimer);
+          fwTimer = null;
+        }
+        fwParticles = [];
+        fwCtx.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+      }
+    }
+
+    document.getElementById('toggle-fireworks-btn').addEventListener('click', () => {
+      state.fireworksPreview = !state.fireworksPreview;
+      setFireworks(state.fireworksPreview);
+    });
+
+    /*************************************************************************
+     * 5. DUAL LIVE COUNTDOWNS & SANTA TRACK
+     *************************************************************************/
+    function updateCountdowns() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth(); // 0 = Jan, 11 = Dec
+      const date = now.getDate();
+
+      document.getElementById('footer-year').textContent = year;
+      document.getElementById('hero-date-label').textContent = now.toLocaleDateString(undefined, {
+        weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+      });
+
+      const isChristmasDay = (month === 11 && date === 25);
+      const isNewYearsDay = (month === 0 && date === 1);
+
+      const sleighRunner = document.getElementById('santa-sleigh-runner');
+      const santaHereBadge = document.getElementById('santa-here-badge');
+      if (isChristmasDay) {
+        sleighRunner.classList.add('hidden');
+        santaHereBadge.classList.remove('hidden');
+        santaHereBadge.classList.add('flex');
+      } else {
+        sleighRunner.classList.remove('hidden');
+        santaHereBadge.classList.add('hidden');
+        santaHereBadge.classList.remove('flex');
+      }
+
+      if (isNewYearsDay && !fwActive) {
+        setFireworks(true);
+      }
+
+      // Christmas Countdown Target
+      const xmasGrid = document.getElementById('xmas-countdown-grid');
+      const xmasTodayMsg = document.getElementById('xmas-today-msg');
+      if (isChristmasDay) {
+        xmasGrid.classList.add('hidden');
+        xmasTodayMsg.classList.remove('hidden');
+      } else {
+        xmasGrid.classList.remove('hidden');
+        xmasTodayMsg.classList.add('hidden');
+        let nextXmas = new Date(year, 11, 25, 0, 0, 0);
+        if (now > nextXmas) nextXmas = new Date(year + 1, 11, 25, 0, 0, 0);
+        document.getElementById('xmas-year-badge').textContent = `Dec 25, ${nextXmas.getFullYear()}`;
+        const diff = Math.max(0, nextXmas - now);
+        document.getElementById('xmas-days').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+        document.getElementById('xmas-hours').textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, '0');
+        document.getElementById('xmas-minutes').textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
+        document.getElementById('xmas-seconds').textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+      }
+
+      // New Year's Countdown Target
+      const nyGrid = document.getElementById('ny-countdown-grid');
+      const nyTodayMsg = document.getElementById('ny-today-msg');
+      if (isNewYearsDay) {
+        nyGrid.classList.add('hidden');
+        nyTodayMsg.classList.remove('hidden');
+      } else {
+        nyGrid.classList.remove('hidden');
+        nyTodayMsg.classList.add('hidden');
+        const nextNY = new Date(year + 1, 0, 1, 0, 0, 0);
+        document.getElementById('ny-year-badge').textContent = `Jan 1, ${nextNY.getFullYear()}`;
+        const diff = Math.max(0, nextNY - now);
+        document.getElementById('ny-days').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+        document.getElementById('ny-hours').textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, '0');
+        document.getElementById('ny-minutes').textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
+        document.getElementById('ny-seconds').textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+      }
+    }
+    updateCountdowns();
+    setInterval(updateCountdowns, 1000);
+
+    /*************************************************************************
+     * 6. MODAL HELPER (No alert/confirm)
+     *************************************************************************/
+    let pendingModalAction = null;
+    function showConfirmModal(title, message, onConfirm) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').textContent = message;
+      pendingModalAction = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    document.getElementById('modal-cancel-btn').addEventListener('click', () => {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      pendingModalAction = null;
+    });
+    document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      if (typeof pendingModalAction === 'function') pendingModalAction();
+      pendingModalAction = null;
+    });
+
+    /*************************************************************************
+     * 7. RENDERING FUNCTIONS
+     *************************************************************************/
+    function getSectionStats(section) {
+      let answered = 0;
+      let correct = 0;
+      section.questions.forEach((_, idx) => {
+        const rec = state.answers[`${section.id}-${idx}`];
+        if (rec) {
+          answered++;
+          if (rec.correct) correct++;
+        }
+      });
+      const total = section.questions.length;
+      const pct = total ? Math.round((correct / total) * 100) : 0;
+      const mastered = answered === total && pct >= 80;
+      return { answered, correct, total, pct, mastered };
+    }
+
+    function getGlobalStats() {
+      let answered = 0;
+      let correct = 0;
+      let masteredSections = 0;
+      SECTIONS.forEach(s => {
+        const st = getSectionStats(s);
+        answered += st.answered;
+        correct += st.correct;
+        if (st.mastered) masteredSections++;
+      });
+      const accuracy = answered ? Math.round((correct / answered) * 100) : 0;
+      return { answered, correct, total: TOTAL_QUESTIONS, accuracy, masteredSections };
+    }
+
+    function renderNavTabs() {
+      const nav = document.getElementById('main-nav-tabs');
+      nav.innerHTML = '';
+
+      const createTab = (label, active, onClick) => {
+        const btn = document.createElement('button');
+        btn.className = `px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition ${
+          active
+            ? 'bg-christmas-red text-white shadow-sm'
+            : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+        }`;
+        btn.textContent = label;
+        btn.addEventListener('click', onClick);
+        return btn;
+      };
+
+      nav.appendChild(createTab('🏠 Home', state.currentView === 'home', () => switchView('home')));
+      SECTIONS.forEach(sec => {
+        const active = state.currentView === 'quiz' && state.currentSectionId === sec.id;
+        nav.appendChild(createTab(`${sec.icon} ${sec.shortTitle}`, active, () => openSection(sec.id, 0)));
+      });
+      nav.appendChild(createTab('📊 Results', state.currentView === 'results', () => switchView('results')));
+    }
+
+    function updateTopScoreboard() {
+      const g = getGlobalStats();
+      document.getElementById('header-score-pill').textContent = `${g.correct} / ${g.total}`;
+      document.getElementById('stat-answered').textContent = g.answered;
+      document.getElementById('stat-total').textContent = `/ ${g.total}`;
+      document.getElementById('stat-accuracy').textContent = `${g.accuracy}%`;
+      document.getElementById('stat-correct').textContent = g.correct;
+      document.getElementById('stat-mastered').textContent = g.masteredSections;
+
+      SECTIONS.forEach(sec => {
+        const el = document.getElementById(`strip-${sec.id}`);
+        if (el) {
+          const st = getSectionStats(sec);
+          el.style.opacity = st.answered === 0 ? '0.2' : Math.min(1, 0.35 + (st.pct / 100) * 0.65).toFixed(2);
+        }
+      });
+    }
+
+    function renderHomeCards() {
+      const grid = document.getElementById('topic-cards-grid');
+      grid.innerHTML = '';
+
+      SECTIONS.forEach(sec => {
+        const st = getSectionStats(sec);
+        const card = document.createElement('button');
+        card.className = 'topic-card text-left bg-white rounded-2xl p-5 border border-stone-200 shadow-sm flex flex-col justify-between gap-4 focus:outline-none focus:ring-2 focus:ring-christmas-red';
+        card.innerHTML = `
+          <div class="space-y-3 w-full">
+            <div class="flex items-start justify-between gap-3">
+              <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl border border-stone-100" style="background-color: ${sec.color}15;">
+                ${sec.icon}
+              </div>
+              ${st.mastered
+                ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">★ Mastered</span>'
+                : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-stone-100 text-stone-600">${st.answered}/${st.total}</span>`
+              }
+            </div>
+            <div>
+              <h3 class="font-display font-extrabold text-lg text-stone-900 leading-snug">${sec.title}</h3>
+              <p class="text-xs text-stone-600 mt-1 leading-relaxed">${sec.description}</p>
+            </div>
+          </div>
+          <div class="w-full space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-stone-500">Score</span>
+              <span style="color: ${sec.color};">${st.correct} / ${st.total} (${st.pct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500" style="width: ${Math.round((st.answered / st.total) * 100)}%; background-color: ${sec.color};"></div>
+            </div>
+          </div>
+        `;
+        card.addEventListener('click', () => openSection(sec.id, 0));
+        grid.appendChild(card);
+      });
+    }
+
+    function renderQuizQuestion() {
+      const sec = SECTIONS.find(s => s.id === state.currentSectionId);
+      const q = sec.questions[state.currentQuestionIdx];
+      const key = `${sec.id}-${state.currentQuestionIdx}`;
+      const saved = state.answers[key];
+
+      document.getElementById('quiz-section-icon').textContent = sec.icon;
+      document.getElementById('quiz-section-title').textContent = sec.title;
+      document.getElementById('quiz-section-desc').textContent = sec.description;
+
+      // Show collapsible reading card only on Section 7 ('events')
+      const readingCard = document.getElementById('events-reading-card');
+      if (readingCard) {
+        readingCard.classList.toggle('hidden', sec.id !== 'events');
+      }
+
+      document.getElementById('q-counter').textContent = `Question ${state.currentQuestionIdx + 1} of ${sec.questions.length}`;
+      const typeLabel = q.type === 'mcq' ? 'Multiple Choice' : q.type === 'tf' ? 'True / False' : 'Fill in the Blank';
+      document.getElementById('q-type-badge').textContent = typeLabel;
+
+      const diffBadge = document.getElementById('q-difficulty-badge');
+      diffBadge.textContent = q.difficulty;
+      diffBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ' + (
+        q.difficulty === 'Easy' ? 'bg-emerald-100 text-emerald-800' :
+        q.difficulty === 'Medium' ? 'bg-amber-100 text-amber-800' :
+        'bg-red-100 text-red-800'
+      );
+
+      document.getElementById('q-text').textContent = q.q;
+
+      const optionsContainer = document.getElementById('q-options-container');
+      const fillContainer = document.getElementById('q-fill-container');
+      const feedbackBox = document.getElementById('q-feedback-box');
+
+      optionsContainer.innerHTML = '';
+      feedbackBox.classList.add('hidden');
+
+      if (q.type === 'fill') {
+        optionsContainer.classList.add('hidden');
+        fillContainer.classList.remove('hidden');
+        const input = document.getElementById('q-fill-input');
+        input.value = saved ? saved.selectedText : '';
+        input.disabled = !!saved;
+        document.getElementById('q-fill-submit').disabled = !!saved;
+      } else {
+        optionsContainer.classList.remove('hidden');
+        fillContainer.classList.add('hidden');
+
+        q.options.forEach((optText, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'option-btn w-full text-left px-4 py-3.5 rounded-xl border-2 border-stone-200 bg-white flex items-center gap-3 font-medium text-stone-800 focus:outline-none';
+          const keyNum = idx + 1;
+          btn.innerHTML = `
+            <span class="w-7 h-7 rounded-lg bg-stone-100 border border-stone-300 flex items-center justify-center text-xs font-extrabold text-stone-600 shrink-0">${keyNum}</span>
+            <span class="text-sm sm:text-base">${optText}</span>
+          `;
+
+          if (saved) {
+            btn.disabled = true;
+            if (idx === q.answer) {
+              btn.classList.add('option-correct');
+            } else if (idx === saved.selected && !saved.correct) {
+              btn.classList.add('option-wrong');
+            }
+          } else {
+            btn.addEventListener('click', () => handleAnswerMCQ(idx));
+          }
+          optionsContainer.appendChild(btn);
+        });
+      }
+
+      if (saved) {
+        feedbackBox.classList.remove('hidden');
+        const fbTitle = document.getElementById('q-feedback-title');
+        const fbExp = document.getElementById('q-feedback-explanation');
+        if (saved.correct) {
+          feedbackBox.className = 'rounded-xl p-4 sm:p-5 border-l-4 border-christmas-green bg-emerald-50 space-y-1.5';
+          fbTitle.className = 'font-display font-extrabold text-base text-christmas-greenDark flex items-center gap-2';
+          fbTitle.innerHTML = '✅ Correct! Well done!';
+        } else {
+          feedbackBox.className = 'rounded-xl p-4 sm:p-5 border-l-4 border-christmas-red bg-red-50 space-y-1.5';
+          fbTitle.className = 'font-display font-extrabold text-base text-christmas-redDark flex items-center gap-2';
+          const correctLabel = q.type === 'fill' ? q.displayAnswer : q.options[q.answer];
+          fbTitle.innerHTML = `❌ Not quite — Correct answer: <span class="underline">${correctLabel}</span>`;
+        }
+        fbExp.textContent = q.explanation;
+      }
+
+      // Prev / Next buttons
+      document.getElementById('prev-q-btn').disabled = state.currentQuestionIdx === 0;
+      const nextBtn = document.getElementById('next-q-btn');
+      nextBtn.textContent = state.currentQuestionIdx === sec.questions.length - 1 ? 'View Results →' : 'Next →';
+
+      // Sidebar Question Map
+      const st = getSectionStats(sec);
+      document.getElementById('sidebar-section-score').textContent = `${st.answered} / ${st.total} answered`;
+      document.getElementById('sidebar-progress-bar').style.width = `${Math.round((st.answered / st.total) * 100)}%`;
+
+      const mapGrid = document.getElementById('question-map-grid');
+      mapGrid.innerHTML = '';
+      sec.questions.forEach((_, idx) => {
+        const rec = state.answers[`${sec.id}-${idx}`];
+        const pill = document.createElement('button');
+        const isCurrent = idx === state.currentQuestionIdx;
+        let colorClass = 'bg-stone-100 text-stone-700 hover:bg-stone-200';
+        if (rec) {
+          colorClass = rec.correct
+            ? 'bg-christmas-green text-white'
+            : 'bg-christmas-red text-white';
+        }
+        pill.className = `h-10 rounded-lg font-display font-bold text-sm transition ${colorClass} ${isCurrent ? 'ring-2 ring-offset-2 ring-stone-900' : ''}`;
+        pill.textContent = idx + 1;
+        pill.addEventListener('click', () => {
+          state.currentQuestionIdx = idx;
+          renderQuizQuestion();
+        });
+        mapGrid.appendChild(pill);
+      });
+    }
+
+    function handleAnswerMCQ(selectedIdx) {
+      const sec = SECTIONS.find(s => s.id === state.currentSectionId);
+      const q = sec.questions[state.currentQuestionIdx];
+      const key = `${sec.id}-${state.currentQuestionIdx}`;
+      if (state.answers[key]) return;
+
+      state.answers[key] = {
+        selected: selectedIdx,
+        correct: selectedIdx === q.answer
+      };
+      saveProgress();
+      updateTopScoreboard();
+      renderQuizQuestion();
+    }
+
+    function handleAnswerFill() {
+      const sec = SECTIONS.find(s => s.id === state.currentSectionId);
+      const q = sec.questions[state.currentQuestionIdx];
+      const key = `${sec.id}-${state.currentQuestionIdx}`;
+      if (state.answers[key]) return;
+
+      const input = document.getElementById('q-fill-input');
+      const val = input.value.trim();
+      if (!val) return;
+
+      const isCorrect = q.acceptable.some(acc => val.toLowerCase() === acc.toLowerCase());
+      state.answers[key] = {
+        selectedText: val,
+        correct: isCorrect
+      };
+      saveProgress();
+      updateTopScoreboard();
+      renderQuizQuestion();
+    }
+
+    document.getElementById('q-fill-submit').addEventListener('click', handleAnswerFill);
+    document.getElementById('q-fill-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleAnswerFill();
+    });
+
+    // Collapsible Reading Card Toggle (Section 7)
+    document.getElementById('toggle-reading-card-btn').addEventListener('click', () => {
+      state.readingCardOpen = !state.readingCardOpen;
+      const body = document.getElementById('events-reading-body');
+      const chevron = document.getElementById('reading-card-chevron');
+      const btn = document.getElementById('toggle-reading-card-btn');
+      body.classList.toggle('hidden', !state.readingCardOpen);
+      chevron.textContent = state.readingCardOpen ? 'Hide ▲' : 'Show ▼';
+      btn.setAttribute('aria-expanded', String(state.readingCardOpen));
+    });
+
+    function renderResults() {
+      const g = getGlobalStats();
+      document.getElementById('results-overall-pct').textContent = `${g.accuracy}%`;
+      document.getElementById('results-total-correct').textContent = `${g.correct} / ${g.total}`;
+
+      const list = document.getElementById('results-breakdown-list');
+      list.innerHTML = '';
+
+      let hasMissed = false;
+      SECTIONS.forEach(sec => {
+        const st = getSectionStats(sec);
+        if (st.answered > st.correct) hasMissed = true;
+
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl p-5 border border-stone-200 shadow-sm space-y-3';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">${sec.icon}</span>
+              <div>
+                <div class="font-display font-extrabold text-base text-stone-900">${sec.title}</div>
+                <div class="text-xs text-stone-500">${st.answered} of ${st.total} answered</div>
+              </div>
+            </div>
+            <div class="font-display font-extrabold text-xl" style="color: ${sec.color};">${st.pct}%</div>
+          </div>
+          <div class="w-full h-3 bg-stone-100 rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500" style="width: ${st.pct}%; background-color: ${sec.color};"></div>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-xs font-semibold text-stone-600">${st.correct} correct</span>
+            <button data-sec="${sec.id}" class="open-sec-btn text-xs font-bold text-christmas-red hover:underline">Open Section →</button>
+          </div>
+        `;
+        card.querySelector('.open-sec-btn').addEventListener('click', () => openSection(sec.id, 0));
+        list.appendChild(card);
+      });
+
+      document.getElementById('practice-missed-btn').disabled = !hasMissed;
+    }
+
+    function switchView(viewName) {
+      state.currentView = viewName;
+      document.getElementById('view-home').classList.toggle('hidden', viewName !== 'home');
+      document.getElementById('view-quiz').classList.toggle('hidden', viewName !== 'quiz');
+      document.getElementById('view-results').classList.toggle('hidden', viewName !== 'results');
+
+      renderNavTabs();
+      updateTopScoreboard();
+      if (viewName === 'home') renderHomeCards();
+      if (viewName === 'quiz') renderQuizQuestion();
+      if (viewName === 'results') renderResults();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openSection(sectionId, questionIdx = 0) {
+      state.currentSectionId = sectionId;
+      state.currentQuestionIdx = questionIdx;
+      switchView('quiz');
+    }
+
+    /*************************************************************************
+     * 8. EVENT LISTENERS & KEYBOARD SHORTCUTS
+     *************************************************************************/
+    document.getElementById('brand-home-btn').addEventListener('click', () => switchView('home'));
+    document.getElementById('back-to-home-btn').addEventListener('click', () => switchView('home'));
+    document.getElementById('view-results-quick-btn').addEventListener('click', () => switchView('results'));
+
+    document.getElementById('prev-q-btn').addEventListener('click', () => {
+      if (state.currentQuestionIdx > 0) {
+        state.currentQuestionIdx--;
+        renderQuizQuestion();
+      }
+    });
+
+    document.getElementById('next-q-btn').addEventListener('click', () => {
+      const sec = SECTIONS.find(s => s.id === state.currentSectionId);
+      if (state.currentQuestionIdx < sec.questions.length - 1) {
+        state.currentQuestionIdx++;
+        renderQuizQuestion();
+      } else {
+        switchView('results');
+      }
+    });
+
+    document.getElementById('reset-section-btn').addEventListener('click', () => {
+      const sec = SECTIONS.find(s => s.id === state.currentSectionId);
+      showConfirmModal(
+        `Reset ${sec.title}?`,
+        'This will clear your saved answers for this section so you can try again.',
+        () => {
+          sec.questions.forEach((_, idx) => {
+            delete state.answers[`${sec.id}-${idx}`];
+          });
+          saveProgress();
+          state.currentQuestionIdx = 0;
+          updateTopScoreboard();
+          renderQuizQuestion();
+        }
+      );
+    });
+
+    document.getElementById('reset-all-btn').addEventListener('click', () => {
+      showConfirmModal(
+        'Reset All Progress?',
+        'This will clear all saved answers and scores across all 7 Christmas quiz sections.',
+        () => {
+          state.answers = {};
+          saveProgress();
+          updateTopScoreboard();
+          renderResults();
+        }
+      );
+    });
+
+    document.getElementById('practice-missed-btn').addEventListener('click', () => {
+      let firstMissed = null;
+      SECTIONS.forEach(sec => {
+        sec.questions.forEach((_, idx) => {
+          const key = `${sec.id}-${idx}`;
+          if (state.answers[key] && !state.answers[key].correct) {
+            if (!firstMissed) firstMissed = { secId: sec.id, idx };
+            delete state.answers[key];
+          }
+        });
+      });
+      if (firstMissed) {
+        saveProgress();
+        openSection(firstMissed.secId, firstMissed.idx);
+      }
+    });
+
+    // Keyboard Shortcuts in Quiz View
+    document.addEventListener('keydown', (e) => {
+      if (state.currentView !== 'quiz') return;
+      if (document.activeElement.tagName === 'INPUT') return;
+
+      const sec = SECTIONS.find(s => s.id === state.currentSectionId);
+      const q = sec.questions[state.currentQuestionIdx];
+
+      if (e.key === 'ArrowLeft' && state.currentQuestionIdx > 0) {
+        state.currentQuestionIdx--;
+        renderQuizQuestion();
+      } else if (e.key === 'ArrowRight') {
+        if (state.currentQuestionIdx < sec.questions.length - 1) {
+          state.currentQuestionIdx++;
+          renderQuizQuestion();
+        }
+      } else if (['1', '2', '3', '4'].includes(e.key) && q.type !== 'fill') {
+        const idx = parseInt(e.key, 10) - 1;
+        if (idx < q.options.length) {
+          handleAnswerMCQ(idx);
+        }
+      }
+    });
+
+    // Initialize App
+    loadProgress();
+    switchView('home');
+  </script>
+</body>
+</html>
